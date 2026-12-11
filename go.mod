@@ -1,6 +1,6 @@
 module dev.kaesebrot.eu/go/timesheet
 
-go 1.27.3
+go 1.27.4
 
 require (
 	github.com/glebarez/sqlite v1.11.0
