@@ -9,7 +9,6 @@ import (
 	"maps"
 	"math"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -147,9 +146,4 @@ func (r *Renderer) Render(w http.ResponseWriter, templateName string, data map[s
 	}
 
 	return t.Execute(w, combinedData)
-}
-
-func (r *Renderer) handleError(w http.ResponseWriter, err error) {
-	fmt.Fprintf(os.Stderr, "template error: %v\n", err)
-	http.Error(w, "Internal Server Error", 500)
 }
