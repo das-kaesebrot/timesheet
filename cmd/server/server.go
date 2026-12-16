@@ -107,6 +107,23 @@ func Run() error {
 
 	h := handler.New(repo, renderer, timezones)
 
+	mux := createMux(h, renderer)
+
+	host := os.Getenv("TIMESHEET_HOST")
+	if host == "" {
+		host = "[::]"
+	}
+
+	port := os.Getenv("TIMESHEET_PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	log.Printf("Starting server on host %s:%s", host, port)
+	return http.ListenAndServe(host+":"+port, mux)
+}
+
+func createMux(h *handler.Handler, renderer *renderer.Renderer) http.Handler {
 	mux := http.NewServeMux()
 
 	var handlerMiddleware = []middleware.Middleware{
@@ -123,38 +140,31 @@ func Run() error {
 
 	mux.HandleFunc("GET /favicon.ico", eh(h.GetFavicon))
 
-	mux.HandleFunc("GET /users", with(h.GetUsersList))
-	mux.HandleFunc("GET /users/new", with(h.GetUserNew))
-	mux.HandleFunc("POST /users", with(h.PostUserNew))
-	mux.HandleFunc("GET /users/{id}", with(h.GetUserOverview))
-	mux.HandleFunc("GET /users/{id}/edit", with(h.GetUserEdit))
-	mux.HandleFunc("POST /users/{id}", with(h.PostUserUpdate))
-	mux.HandleFunc("POST /users/{id}/delete", with(h.PostUserDelete))
-	mux.HandleFunc("POST /users/{id}/delete-entries", with(h.PostUserEntriesDelete))
+	usersMux := http.NewServeMux()
 
-	mux.HandleFunc("GET /users/{id}/entries", with(h.GetEntryNew))
-	mux.HandleFunc("GET /users/{id}/entries/quick", with(h.GetEntryNewQuick))
-	mux.HandleFunc("POST /users/{id}/entries", with(h.PostEntryNew))
+	usersMux.HandleFunc("GET /{$}", with(h.GetUsersList))
+	usersMux.HandleFunc("POST /{$}", with(h.PostUserNew))
+	usersMux.HandleFunc("GET /new", with(h.GetUserNew))
+	usersMux.HandleFunc("GET /{id}", with(h.GetUserOverview))
+	usersMux.HandleFunc("GET /{id}/edit", with(h.GetUserEdit))
+	usersMux.HandleFunc("POST /{id}", with(h.PostUserUpdate))
+	usersMux.HandleFunc("POST /{id}/delete", with(h.PostUserDelete))
+	usersMux.HandleFunc("POST /{id}/delete-entries", with(h.PostUserEntriesDelete))
 
-	mux.HandleFunc("GET /users/{id}/entries/export", with(h.ExportUser))
-	mux.HandleFunc("GET /users/{id}/entries/import", with(h.GetImportEntries))
-	mux.HandleFunc("POST /users/{id}/entries/import", with(h.ImportEntriesToUser))
+	usersMux.HandleFunc("GET /{id}/entries", with(h.GetEntryNew))
+	usersMux.HandleFunc("GET /{id}/entries/quick", with(h.GetEntryNewQuick))
+	usersMux.HandleFunc("POST /{id}/entries", with(h.PostEntryNew))
+
+	usersMux.HandleFunc("GET /{id}/entries/export", with(h.ExportUser))
+	usersMux.HandleFunc("GET /{id}/entries/import", with(h.GetImportEntries))
+	usersMux.HandleFunc("POST /{id}/entries/import", with(h.ImportEntriesToUser))
 
 	mux.HandleFunc("GET /entries/{id}/edit", with(h.GetEntryEdit))
 	mux.HandleFunc("GET /entries/{id}/delete", with(h.DeleteEntry))
 	mux.HandleFunc("POST /entries/{id}", with(h.PostEntryUpdate))
-	mux.HandleFunc("POST /users/{id}/entries/delete", with(h.DeleteEntries))
+	usersMux.HandleFunc("POST /{id}/entries/delete", with(h.DeleteEntries))
 
-	host := os.Getenv("TIMESHEET_HOST")
-	if host == "" {
-		host = "[::]"
-	}
+	mux.Handle("/users/", http.StripPrefix("/users", usersMux))
 
-	port := os.Getenv("TIMESHEET_PORT")
-	if port == "" {
-		port = "8080"
-	}
-
-	log.Printf("Starting server on host %s:%s", host, port)
-	return http.ListenAndServe(host+":"+port, mux)
+	return mux
 }
