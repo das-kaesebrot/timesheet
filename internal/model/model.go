@@ -22,6 +22,14 @@ type User struct {
 	DefaultTimezone      string
 }
 
+type Project struct {
+	gorm.Model
+	ID          uuid.UUID `gorm:"type:uuid"`
+	Name        string
+	Description string
+	UserIDs     []uuid.UUID
+}
+
 type UserUpdate struct {
 	Name                 string
 	Active               bool
