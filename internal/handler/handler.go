@@ -426,21 +426,21 @@ func (h *Handler) PostEntryUpdate(w http.ResponseWriter, r *http.Request) error 
 		return httperror.New(http.StatusBadRequest, fmt.Sprintf("Duration must be divisible by %v", user.TimesheetGranularity), nil)
 	}
 
-	existingEntries, _ := h.repo.GetTimesheetEntriesByUserID(r.Context(), entry.UserID)
-	for _, e := range existingEntries {
-		if e.ID == entry.ID {
-			continue
-		}
-		if !(end.Before(e.Start) || start.After(e.End)) {
-			return httperror.BadRequest("Time entry overlaps with existing entry")
-		}
-	}
-
 	entry.Start = start
 	entry.End = end
 	desc := r.PostForm.Get("description")
 	entry.Description = desc
 	entry.IsPaidTimeOff = r.PostForm.Get("is_paidtimeoff") == "on"
+
+	existingEntries, _ := h.repo.GetTimesheetEntriesByUserID(r.Context(), entry.UserID)
+	for _, e := range existingEntries {
+		if e.ID == entry.ID {
+			continue
+		}
+		if entry.Overlaps(e) {
+			return httperror.BadRequest("Time entry overlaps with existing entry")
+		}
+	}
 
 	if err := h.repo.UpdateTimesheetEntry(r.Context(), entry); err != nil {
 		return httperror.InternalServerError(err)
