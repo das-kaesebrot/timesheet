@@ -1,7 +1,6 @@
 package renderer
 
 import (
-	"embed"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -17,25 +16,19 @@ import (
 )
 
 type Renderer struct {
-	funcs              template.FuncMap
-	templates          map[string]*template.Template
-	defaultData        map[string]any
-	staticHashCache    map[string]string
-	webFS              embed.FS
-	staticFilesRoot    string
-	webStaticFilesRoot string
-	templateSuffix     string
+	funcs           template.FuncMap
+	templates       map[string]*template.Template
+	defaultData     map[string]any
+	staticHashCache map[string]string
+	templateSuffix  string
 }
 
-func New(webFS embed.FS, staticFilesRoot string, webStaticFilesRoot string, templateFilesRoot string, templateSuffix string, defaultData map[string]any) (*Renderer, error) {
+func New(templateFS fs.FS, templateSuffix string, defaultData map[string]any) (*Renderer, error) {
 	r := &Renderer{
-		defaultData:        defaultData,
-		templates:          make(map[string]*template.Template),
-		staticHashCache:    make(map[string]string),
-		webFS:              webFS,
-		staticFilesRoot:    strings.TrimSuffix(staticFilesRoot, "/"),
-		webStaticFilesRoot: strings.TrimSuffix(webStaticFilesRoot, "/"),
-		templateSuffix:     templateSuffix,
+		defaultData:     defaultData,
+		templates:       make(map[string]*template.Template),
+		staticHashCache: make(map[string]string),
+		templateSuffix:  templateSuffix,
 	}
 
 	r.funcs = template.FuncMap{
@@ -82,12 +75,7 @@ func New(webFS embed.FS, staticFilesRoot string, webStaticFilesRoot string, temp
 		},
 	}
 
-	templateFS, err := fs.Sub(webFS, templateFilesRoot)
-	if err != nil {
-		return nil, err
-	}
-
-	err = r.initTemplates(templateFS)
+	err := r.initTemplates(templateFS)
 	if err != nil {
 		return nil, err
 	}

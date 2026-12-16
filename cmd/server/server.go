@@ -1,11 +1,9 @@
-package server
+package main
 
 import (
-	"embed"
 	"errors"
 	"flag"
 	"fmt"
-	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -17,13 +15,19 @@ import (
 	"dev.kaesebrot.eu/go/timesheet/internal/renderer"
 	"dev.kaesebrot.eu/go/timesheet/internal/repository"
 	"dev.kaesebrot.eu/go/timesheet/internal/utility"
+	webfiles "dev.kaesebrot.eu/go/timesheet/web"
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 )
 
-var templateFilesRoot = "web/template"
-var staticFilesRoot = "web/static"
-var webStaticFilesRoot = "static"
+var (
+	Version = "v0.0.1-dev"
+	GitHash = "0000000000000000000000000000000000000000"
+)
+
+var (
+	webStaticFilesRoot = "static"
+)
 
 // returns nil if file exists and is read/writable, otherwise returns the underlying err
 func checkFileAccess(path string) error {
@@ -41,18 +45,24 @@ func checkFileAccess(path string) error {
 	return nil
 }
 
-func Run(webFS embed.FS, version string, gitHash string) error {
+func main() {
+	if err := Run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func Run() error {
 	versionFlag := false
 	flag.BoolVar(&versionFlag, "v", false, "print version information")
 	flag.BoolVar(&versionFlag, "version", false, "print version information")
 	flag.Parse()
 
 	if versionFlag {
-		fmt.Printf("%v\n", version)
+		fmt.Printf("%v\n", Version)
 		return nil
 	}
 
-	log.Printf("Version: %v", version)
+	log.Printf("Version: %v", Version)
 
 	dbFile := path.Clean(os.Getenv("TIMESHEET_DB_FILE"))
 	if dbFile == "." {
@@ -83,10 +93,10 @@ func Run(webFS embed.FS, version string, gitHash string) error {
 	log.Printf("Found OS timezones: %v", timezones)
 
 	repo := repository.New(db)
-	renderer, err := renderer.New(webFS, staticFilesRoot, webStaticFilesRoot, templateFilesRoot, ".html", map[string]any{
+	renderer, err := renderer.New(webfiles.GetTemplateFS(), ".html", map[string]any{
 		"StaticLibsDir":    "/" + webStaticFilesRoot + "/libs",
 		"StaticScriptsDir": "/" + webStaticFilesRoot + "/js",
-		"Version":          version,
+		"Version":          Version,
 		"Timezones":        timezones,
 		"Weekdays":         utility.GetWeekdays(),
 		"DateFormat":       "02.01.2006",
@@ -108,11 +118,7 @@ func Run(webFS embed.FS, version string, gitHash string) error {
 		return middleware.Chain(eh(fn), handlerMiddleware...)
 	}
 
-	staticFS, err := fs.Sub(webFS, staticFilesRoot)
-	if err != nil {
-		return fmt.Errorf("Error while creating sub FS for static file server: %w", err)
-	}
-	mux.Handle(fmt.Sprintf("GET /%s/", webStaticFilesRoot), http.StripPrefix("/"+webStaticFilesRoot+"/", http.FileServerFS(staticFS)))
+	mux.Handle(fmt.Sprintf("GET /%s/", webStaticFilesRoot), http.StripPrefix("/"+webStaticFilesRoot+"/", http.FileServerFS(webfiles.GetStaticFS())))
 	mux.HandleFunc("/", with(h.Root))
 
 	mux.HandleFunc("GET /favicon.ico", eh(h.GetFavicon))

@@ -10,7 +10,7 @@ RUN go mod download
 COPY . .
 
 # https://jerrynsh.com/3-easy-ways-to-add-version-flag-in-go/
-RUN go build -v -ldflags "-X 'main.Version=${VERSION}'" -o /usr/local/bin/app main.go
+RUN go build -v -ldflags "-X 'main.Version=${VERSION}'" -o /usr/local/bin/app ./cmd/server/server.go
 
 FROM docker.io/library/alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
