@@ -15,7 +15,7 @@ type Repository struct {
 }
 
 func New(db *gorm.DB) *Repository {
-	return &Repository{db: db}
+	return new(Repository{db: db})
 }
 
 func (r *Repository) CreateUser(ctx context.Context, user *model.User) error {
