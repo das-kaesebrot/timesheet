@@ -12,7 +12,7 @@ COPY . .
 # https://jerrynsh.com/3-easy-ways-to-add-version-flag-in-go/
 RUN go build -v -ldflags "-X 'main.Version=${VERSION}'" -o /usr/local/bin/app ./cmd/server/server.go
 
-FROM docker.io/library/alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM docker.io/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 ARG APP_WORKDIR="/var/opt/timesheet"
 ARG RUN_UID="10020"
