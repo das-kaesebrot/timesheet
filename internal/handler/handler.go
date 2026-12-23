@@ -808,14 +808,14 @@ func (h *Handler) parseUserForm(form url.Values) (*model.UserUpdate, error) {
 		return nil, fmt.Errorf("Bad value for timesheet granularity, has to be a time string! %w", err)
 	}
 	parsedDuration = parsedDuration.Abs()
-	userUpdate.TimesheetGranularity = &parsedDuration
+	userUpdate.TimesheetGranularity = new(parsedDuration)
 
 	parsedWeeklyWorkTime, err := time.ParseDuration(form.Get("weekly_work_time"))
 	if err != nil {
 		return nil, fmt.Errorf("Bad value for weekly work time, has to be a time string! %w", err)
 	}
 	parsedWeeklyWorkTime = parsedWeeklyWorkTime.Abs()
-	userUpdate.WeeklyWorkTime = &parsedWeeklyWorkTime
+	userUpdate.WeeklyWorkTime = new(parsedWeeklyWorkTime)
 
 	n, err := strconv.Atoi(form.Get("week_start_day"))
 	if err != nil {
@@ -825,7 +825,7 @@ func (h *Handler) parseUserForm(form url.Values) (*model.UserUpdate, error) {
 		return nil, fmt.Errorf("Week day has to be between 0 and 6! Given value: %d", n)
 	}
 	parsedWeekStartDay := time.Weekday(n)
-	userUpdate.StartOfWeek = &parsedWeekStartDay
+	userUpdate.StartOfWeek = new(parsedWeekStartDay)
 
 	timezone := form.Get("default_timezone")
 	if !slices.Contains(h.availableTimezones, timezone) {
