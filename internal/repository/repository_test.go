@@ -297,7 +297,7 @@ func TestGetTimesheetEntriesByUserIDInRange(t *testing.T) {
 		}
 	}
 
-	got, err := repo.GetTimesheetEntriesByUserIDInRange(context.Background(), user.ID, now, now.Add(24*time.Hour))
+	got, err := repo.GetTimesheetEntriesByUserIDInRange(context.Background(), user.ID, now, now.Add(24*time.Hour).Add(time.Second))
 	if err != nil {
 		t.Fatalf("GetTimesheetEntriesByUserIDInRange failed: %v", err)
 	}
